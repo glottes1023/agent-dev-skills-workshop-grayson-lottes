@@ -67,3 +67,36 @@ you should see a `User request` line for every turn, `US-city classifier
 verdict` / `Model Armor verdict` lines for the gating checks, and a
 `Model response` line only for turns that actually reached the model
 (blocked turns won't have one).
+
+## Challenge Lab 3 — Multi-Agent Weather & Search System
+
+A coordinator agent (`root_agent`) that doesn't answer directly — it
+delegates to two specialist sub-agents wrapped as tools with
+`AgentTool()`: `weather_agent` (the same US-city weather agent from
+Challenge Lab 1) and `search_agent`, which answers general-knowledge
+questions using the built-in `google_search` tool. `search_agent` always
+runs on Gemini regardless of `MODEL_PROVIDER`, since ADK's `google_search`
+tool only works with Gemini models. See `challenge_lab_3/agent.py`.
+
+### Testing the agent
+
+There's no automated test suite for this lab either — test it
+interactively with `adk web`:
+
+```
+adk web
+```
+
+Open the local URL it prints, select `challenge_lab_3`, and try prompts
+that route to each sub-agent:
+
+- **Weather** — e.g. "What's the weather in Austin, TX?" — the
+  coordinator should call `weather_agent`, which in turn calls
+  `get_lat_lon` and `get_weather`.
+- **General knowledge / current events** — e.g. "Who won the last Super
+  Bowl?" — the coordinator should call `search_agent`, which uses
+  `google_search` to look it up.
+
+In the "Trace" / event view for the turn (or the terminal output), you
+should see the coordinator invoke exactly one of the two agent tools per
+question rather than answering from its own knowledge.
