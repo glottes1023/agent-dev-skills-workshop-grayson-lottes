@@ -100,3 +100,50 @@ that route to each sub-agent:
 In the "Trace" / event view for the turn (or the terminal output), you
 should see the coordinator invoke exactly one of the two agent tools per
 question rather than answering from its own knowledge.
+
+## Challenge Lab 4 — Trip Planner Workflow Agent
+
+Extends Challenge Lab 3's coordinator pattern with a workflow agent for
+a multi-step task: planning a trip. `trip_planner_pipeline` is a
+`SequentialAgent` with two stages:
+
+1. `gather_info_agent`, a `ParallelAgent` that runs `weather_agent` and
+   `search_agent` concurrently (forecast lookup and activity search
+   don't depend on each other) and writes their results to session
+   state (`weather_forecast`, `search_result`).
+2. `packing_list_refinement_loop`, a `LoopAgent` (max 3 iterations) that
+   alternates a generator agent (drafts/revises a packing list from the
+   state above) and a critic agent, which either calls the `exit_loop`
+   tool once the list adequately covers the forecast, or writes feedback
+   back to state for the next revision.
+
+`root_agent` (`coordinator_agent`) ties it together with three
+`AgentTool`s: `weather_agent` and `search_agent` for quick one-off
+questions (same as Lab 3), plus `trip_planner_pipeline` for full
+trip-planning requests. See `challenge_lab_4/agent.py`.
+
+### Testing the agent
+
+There's no automated test suite for this lab either — test it
+interactively with `adk web`:
+
+```
+adk web
+```
+
+Open the local URL it prints, select `challenge_lab_4`, and try prompts
+that route to each path:
+
+- **One-off weather / search** — e.g. "What's the weather in Denver,
+  CO?" or "Who won the last Super Bowl?" — should behave like Lab 3,
+  answered directly via a single agent tool call.
+- **Trip planning** — e.g. "I'm going to Denver, CO for 3 days of
+  hiking — help me pack" — the coordinator should call
+  `trip_planner_pipeline`.
+
+For the trip-planning case, check the "Trace" / event view (or terminal
+output) to see the full workflow: `weather_agent` and `search_agent`
+running in parallel first, then the generator/critic loop alternating —
+look for `packing_list_generator_agent` producing a draft, followed by
+`packing_list_critic_agent` either requesting a revision or calling
+`exit_loop` to approve it and end the loop.
