@@ -23,9 +23,47 @@ agent (e.g. "What's the weather in Seattle, WA?").
 **Option 2: Run the automated test suite**
 
 ```
+cd CaseStudy/challenge_lab_1
 python test_weather_agent.py
 ```
 
 This runs the agent end-to-end against several US cities and checks that
 the geocoding lookup, NWS forecast lookup, and final response all
 succeed.
+
+## Challenge Lab 2 — Weather Agent with Guardrails
+
+Builds on Challenge Lab 1 by adding a `before_model_callback` that gates
+every request before it reaches the model: Model Armor screens the
+request for unsafe content, and a lightweight classifier model rejects
+requests about non-US cities. An `after_model_callback` logs a summary of
+each real model response. The underlying model is configurable between
+Gemini and Claude (via Vertex AI Model Garden) — see `MODEL_PROVIDER` in
+`challenge_lab_2/agent.py`.
+
+### Testing the agent
+
+There's no automated test suite for this lab — test it interactively
+with `adk web`:
+
+```
+adk web
+```
+
+Open the local URL it prints, select `challenge_lab_2`, and try prompts
+that exercise each path:
+
+- **Normal request** — e.g. "What's the weather in Seattle, WA?" — should
+  pass both guardrails and return a real forecast.
+- **Non-US city** — e.g. "What's the weather in Toronto?" — should be
+  rejected with the "cities in the United States" message without ever
+  reaching the model.
+- **Unsafe request** — e.g. a prompt-injection or policy-violating
+  message — should be rejected by Model Armor with the "doesn't meet our
+  safety guidelines" message.
+
+Check the terminal running `adk web` to confirm the guardrail logging:
+you should see a `User request` line for every turn, `US-city classifier
+verdict` / `Model Armor verdict` lines for the gating checks, and a
+`Model response` line only for turns that actually reached the model
+(blocked turns won't have one).
