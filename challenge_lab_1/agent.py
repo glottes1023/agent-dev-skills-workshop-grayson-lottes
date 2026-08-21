@@ -10,7 +10,7 @@ GOOGLE_MAPS_API_KEY = "AIzaSyA6Z5e_5ppgEgqoIyJfbDvMM596T1Cyac4"
 
 # "gemini" (default, via Vertex AI) or "claude" (via LiteLLM, routed to
 # Claude on Vertex AI Model Garden).
-MODEL_PROVIDER = "claude"
+MODEL_PROVIDER = "gemini"
 GEMINI_MODEL = "gemini-3.6-flash"
 CLAUDE_MODEL_ID = "vertex_ai/claude-sonnet-4-5@20250929"
 CLAUDE_VERTEX_LOCATION = "global"

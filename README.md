@@ -180,3 +180,83 @@ gcloud storage buckets create gs://<PROJECT_ID>-agent-engine-staging --location=
 
 ![Agent Engine Playground showing the deployed search agent answering a
 question about an upcoming UFC event](challenge_lab_5/playground-screenshot.png)
+
+## Challenge Lab 6 — FEMA Disaster Response Agent (Final Project)
+
+A proof-of-concept disaster-response assistant, built for a FEMA
+stakeholder ask: real-time weather and news alerts, suggested routes to
+safety, logged interactions, input validation that refuses off-mission
+requests, and response quality review. See `challenge_lab_6/agent.py`.
+
+`root_agent` is a `SequentialAgent` with two stages, so every response
+(not just one workflow path) passes through the quality gate:
+
+1. `disaster_response_coordinator` — the entry point. Describes its own
+   capabilities and delegates to four specialist `AgentTool`s:
+   `weather_agent` (reused from Challenge Lab 1), `search_agent` (web
+   search, framed for disaster/news alerts), `routes_agent` (a new
+   `get_directions` tool against the Google Maps Directions API for
+   safe-route suggestions), and `qa_agent` (a tool-less agent for
+   general disaster-preparedness questions). Its `before_model_callback`
+   logs every user turn, then runs Model Armor for unsafe content
+   (reusing the Challenge Lab 2 template). Its `after_model_callback`
+   logs the response.
+2. `response_refinement_loop` — a `LoopAgent` (max 3 iterations) that
+   alternates `response_critic_agent` (reviews the draft for accuracy,
+   clarity, and grammar; calls `exit_loop` once it's good, otherwise
+   writes feedback) and `response_refiner_agent` (revises the draft to
+   address that feedback). The critic runs first each iteration so an
+   already-good draft is approved without an unnecessary rewrite.
+
+### Testing the agent
+
+There's no automated test suite for this lab either — test it
+interactively with `adk web`:
+
+```
+adk web
+```
+
+Open the local URL it prints, select `challenge_lab_6`, and try prompts
+that route to each specialist:
+
+- **Weather alert** — e.g. "What's the weather in Miami, FL?"
+- **News alert** — e.g. "What's the latest news on the wildfire near Los
+  Angeles?"
+- **Route to safety** — e.g. "What's a safe route from Tampa, FL to
+  Atlanta, GA?"
+- **Preparedness Q&A** — e.g. "What should be in an emergency kit?"
+- **Combined request** — e.g. "There's a hurricane approaching Tampa,
+  FL. What's the current weather there, and what's a safe route to
+  Atlanta, GA?" — should call both `weather_agent` and `routes_agent`
+  in the same turn and merge both into one response.
+
+Check the terminal for the callback logging: a `User request` line for
+every turn, a `Model Armor verdict` line for the input-validation gate,
+a `disaster_response_coordinator response` line for the initial draft,
+and `response_critic_agent response` / `response_refiner_agent
+response` lines for each pass of the quality loop. On a normal request
+the critic typically approves the first draft (calls `exit_loop`
+immediately, no refiner line); the refiner only shows up when the
+critic requests a revision.
+
+### Deploying
+
+Same pattern as Challenge Lab 5 — `challenge_lab_6/deploy.py` wraps
+`root_agent` in an `AdkApp` and deploys it to Agent Engine with
+requirements pinned to the local environment:
+
+```
+cd challenge_lab_6
+python deploy.py
+```
+
+Requires the same Cloud Storage staging bucket as Challenge Lab 5 (see
+that lab's Deploying section) — `gs://<PROJECT_ID>-agent-engine-staging`.
+
+
+![Agent Engine Playground showing the deployed disaster response agent
+answering a combined weather-and-route question](challenge_lab_6/playground-screenshot-1.png)
+
+![Agent Engine Playground showing the deployed disaster response agent
+answering a second test prompt](challenge_lab_6/playground-screenshot-2.png)

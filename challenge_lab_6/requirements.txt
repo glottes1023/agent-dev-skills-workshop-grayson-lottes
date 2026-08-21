@@ -1,0 +1,6 @@
+google-adk==1.32.0
+google-cloud-aiplatform[agent_engines,adk]==1.149.0
+pydantic==2.13.3
+cloudpickle==3.1.2
+google-cloud-modelarmor==0.7.1
+requests
