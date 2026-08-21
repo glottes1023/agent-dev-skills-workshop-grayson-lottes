@@ -147,3 +147,51 @@ running in parallel first, then the generator/critic loop alternating —
 look for `packing_list_generator_agent` producing a draft, followed by
 `packing_list_critic_agent` either requesting a revision or calling
 `exit_loop` to approve it and end the loop.
+
+## Challenge Lab 5 — Deployed Search Agent
+
+A minimal, single-agent version of Challenge Lab 3's `search_agent` —
+answers general-knowledge questions with the built-in `google_search`
+tool — deployed to Vertex AI Agent Engine instead of run locally. See
+`challenge_lab_5/agent.py` for the agent definition and
+`challenge_lab_5/deploy.py` for the deployment script.
+
+### Deploying
+
+```
+cd challenge_lab_5
+python deploy.py
+```
+
+This wraps `root_agent` in an `AdkApp`, runs one local test query, then
+calls `client.agent_engines.create(...)` to deploy it to Agent Engine in
+`us-central1`, and finally re-runs the same test query against the
+deployed instance. The `requirements` in `deploy.py` are pinned to match
+the local `google-adk` / `google-cloud-aiplatform` / `pydantic` /
+`cloudpickle` versions exactly — a version mismatch between the local
+and deployed environments breaks deserialization of the agent object.
+
+Deploying requires a Cloud Storage staging bucket (`STAGING_BUCKET` in
+`deploy.py`); create it once with:
+
+```
+gcloud storage buckets create gs://<PROJECT_ID>-agent-engine-staging --location=us-central1
+```
+
+### Testing manually in the Agent Engine Playground
+
+1. In the Cloud Console, search for "agent engine" (or open the
+   **Agent Platform** product directly), then click **Deployments** under
+   the **Scale** section in the left nav.
+2. Click the deployed agent (display name **"Google Search Agent"**).
+3. Open the **Playground** tab.
+4. Type a question that needs a web search, e.g. "when is the next UFC
+   fight and who is on the card?", and send it.
+
+The agent should call `google_search` and return a grounded, current
+answer, the same as it does locally via `adk web`. The **Sessions**,
+**Trace**, and **Logs** panels on the same page let you inspect the
+underlying tool calls and model events for that turn.
+
+![Agent Engine Playground showing the deployed search agent answering a
+question about an upcoming UFC event](challenge_lab_5/playground-screenshot.png)

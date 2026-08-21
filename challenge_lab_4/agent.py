@@ -24,12 +24,6 @@ os.environ["GOOGLE_CLOUD_LOCATION"] = GOOGLE_CLOUD_LOCATION
 
 
 def _get_model():
-    if MODEL_PROVIDER == "claude":
-        return LiteLlm(
-            model=CLAUDE_MODEL_ID,
-            vertex_project=GOOGLE_CLOUD_PROJECT,
-            vertex_location=CLAUDE_VERTEX_LOCATION,
-        )
     return GEMINI_MODEL
 
 
